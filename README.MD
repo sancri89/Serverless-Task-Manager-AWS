@@ -26,7 +26,7 @@ Users → Cognito (auth) → API Gateway (JWT authorizer) → Lambda → DynamoD
 
 ## Key design decisions
 
-- **No credentials in application code.** Lambda never sees a password or session token — Cognito and the API Gateway JWT authorizer handle the entire authentication boundary.
+- **Lambda never handles passwords. Cognito manages sign-in, and API Gateway validates each token before invoking Lambda.
 - **Per-user data isolation via partition key.** Each DynamoDB item is keyed by the user's Cognito `sub`, so one user's tasks are structurally inaccessible to another without any extra access-control logic.
 - **Least-privilege IAM.** The Lambda execution role grants only `PutItem`/`GetItem`/`Query`/`DeleteItem` on the specific table ARN and `Publish` on the specific SNS topic ARN — not broad managed policies.
 - **Decoupled notifications.** Lambda publishes to SNS without any knowledge of who (or what) is subscribed, which is the core pattern behind loosely-coupled, event-driven architectures.
@@ -35,9 +35,18 @@ Users → Cognito (auth) → API Gateway (JWT authorizer) → Lambda → DynamoD
 
 - `createTask.py` / `listTasks.py` — Lambda function code
 - `iam-policy.json` — scoped IAM policy for the Lambda execution role
-- `frontend/index.html` — static frontend using Cognito Hosted UI
-- `/screenshots` — sign-in flow, task creation, email notification, CloudWatch logs
+- 'Index.html` — static frontend using Cognito Hosted UI
+
 
 ## What I learned
 
-Building this alongside a more traditional EC2/ALB/RDS project (see [link to your other repo]) gave me hands-on comparison between server-based and serverless architecture patterns — when each makes sense, and how authentication, scaling, and cost models differ between them.
+## Troubleshooting: restoring a broken deployment
+The app stopped working, and I traced the failure across four services using the AWS CLI.
+
+| Service | Problem found | Fix |
+|---|---|---|
+| CloudFront | Distribution was disabled and had no default root object | Enabled it and set the root object to the site's index file |
+| S3 | Front-end config was out of date | Uploaded the current config |
+| Cognito | OAuth callback URL and grant type did not match the app | Corrected both in the app client |
+| Lambda | Environment variables had the wrong names | Renamed them to match the code |
+
