@@ -1,5 +1,3 @@
-
-
 import json, os, time, uuid, boto3
 
 dynamodb = boto3.resource('dynamodb')
