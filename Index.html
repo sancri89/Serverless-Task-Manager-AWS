@@ -29,7 +29,7 @@
     const REDIRECT_URI = window.location.origin;
 
     const API_BASE =
-      "https://vgfrvhxec0.execute-api.us-east-1.amazonaws.com/";
+      "https://vgfrvhxec0.execute-api.us-east-1.amazonaws.com";
 
     function getTokensFromUrl() {
       const hash = window.location.hash.substring(1);
@@ -79,8 +79,12 @@
 
         const items = await res.json();
 
-        document.getElementById("taskList").innerHTML =
-          items.map(item => `<li>${item.title}</li>`).join("");
+              const list = document.getElementById("taskList");
+        list.replaceChildren(...items.map(item => {
+          const li = document.createElement("li");
+          li.textContent = item.title;
+          return li;
+        }));
 
       } catch (error) {
         showMessage(error.message);
